@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADHD Dopamine Planner</title>
+<link rel="manifest" href="manifest.json">
+<style>
+body {
+  margin:0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg,#ff9a9e,#fad0c4,#fbc2eb,#a6c1ee);
+  background-size: 400% 400%;
+  animation: gradientBG 12s ease infinite;
+  padding:15px;
+}
+@keyframes gradientBG {
+  0% {background-position:0% 50%}
+  50% {background-position:100% 50%}
+  100% {background-position:0% 50%}
+}
+.container {
+  max-width:500px;
+  margin:auto;
+  background:white;
+  padding:20px;
+  border-radius:25px;
+  box-shadow:0 15px 40px rgba(0,0,0,0.2);
+}
+h1 { text-align:center; }
+input, select, button {
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border-radius:15px;
+  border:none;
+  font-size:16px;
+}
+button {
+  background: linear-gradient(90deg,#667eea,#764ba2);
+  color:white;
+  font-weight:bold;
+}
+button:active { transform: scale(0.97); }
+.task {
+  padding:12px;
+  margin-top:10px;
+  border-radius:15px;
+  background:linear-gradient(135deg,#f6d365,#fda085);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  transition:0.2s;
+}
+.task.completed {
+  opacity:0.6;
+  text-decoration:line-through;
+}
+.badge {
+  font-size:12px;
+  padding:4px 8px;
+  border-radius:10px;
+  background:white;
+}
+.timer {
+  font-size:32px;
+  text-align:center;
+  font-weight:bold;
+}
+.progressbar {
+  height:15px;
+  border-radius:10px;
+  background:#eee;
+  overflow:hidden;
+  margin-top:10px;
+}
+.progressfill {
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#43e97b,#38f9d7);
+  transition:0.3s;
+}
+.focusbox {
+  padding:15px;
+  border-radius:20px;
+  background:linear-gradient(135deg,#a18cd1,#fbc2eb);
+  text-align:center;
+  font-weight:bold;
+  margin-top:10px;
+}
+.reward {
+  text-align:center;
+  font-size:24px;
+  margin-top:10px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>✨ Dopamine Planner</h1>
+
+<input id="taskInput" placeholder="Tiny micro-task (super small!)">
+<select id="energy">
+<option value="Low">Low ⚡</option>
+<option value="Medium">Medium 🔋</option>
+<option value="High">High 🚀</option>
+</select>
+<button onclick="addTask()">+ Add Task</button>
+
+<h3>🎯 Focus Mode</h3>
+<div id="focusBox" class="focusbox">Tap to pick a task</div>
+<button onclick="pickFocus()">Pick One For Me</button>
+
+<h3>⏱ Pomodoro</h3>
+<div class="timer" id="timer">25:00</div>
+<button onclick="startTimer()">Start Sprint</button>
+
+<h3>📊 Progress</h3>
+<div class="progressbar"><div id="progressFill" class="progressfill"></div></div>
+
+<div id="tasks"></div>
+<div class="reward" id="reward"></div>
+
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+let timerInterval;
+
+function save(){localStorage.setItem("tasks",JSON.stringify(tasks));}
+
+function addTask(){
+  const text=document.getElementById("taskInput").value.trim();
+  const energy=document.getElementById("energy").value;
+  if(!text) return;
+  tasks.unshift({id:Date.now(),text,energy,completed:false});
+  document.getElementById("taskInput").value="";
+  save(); render();
+}
+
+function toggle(id){
+  tasks=tasks.map(t=>t.id===id?{...t,completed:!t.completed}:t);
+  save(); render();
+}
+
+function render(){
+  const container=document.getElementById("tasks");
+  container.innerHTML="";
+  tasks.forEach(t=>{
+    const div=document.createElement("div");
+    div.className="task"+(t.completed?" completed":"");
+    div.innerHTML=`
+      <div>
+        <input type="checkbox" ${t.completed?"checked":""} onchange="toggle(${t.id})">
+        ${t.text}
+      </div>
+      <div class="badge">${t.energy}</div>
+    `;
+    container.appendChild(div);
+  });
+
+  const progress=tasks.length?Math.round(tasks.filter(t=>t.completed).length/tasks.length*100):0;
+  document.getElementById("progressFill").style.width=progress+"%";
+  
+  if(progress===100 && tasks.length>0){
+    document.getElementById("reward").innerText="🎉 YOU DID IT!";
+  } else {
+    document.getElementById("reward").innerText="";
+  }
+}
+
+function pickFocus(){
+  const active=tasks.filter(t=>!t.completed);
+  if(!active.length) return;
+  const random=active[Math.floor(Math.random()*active.length)];
+  document.getElementById("focusBox").innerText=random.text+" 🚀";
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  let time=25*60;
+  timerInterval=setInterval(()=>{
+    time--;
+    const m=Math.floor(time/60).toString().padStart(2,"0");
+    const s=(time%60).toString().padStart(2,"0");
+    document.getElementById("timer").innerText=m+":"+s;
+    if(time<=0){
+      clearInterval(timerInterval);
+      alert("Sprint done! Take a break 💖");
+    }
+  },1000);
+}
+
+render();
+</script>
+</body>
+</html>
